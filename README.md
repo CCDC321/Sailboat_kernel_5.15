@@ -2,10 +2,7 @@
 
 > [English](README_en.md)
 
-> 你说得对，但是[Sailboat Kenrel](https://github.com/fanziyun/ABK_5.15_BACKPORT)是由[FanZiyun](https://github.com/fanziyun)基于[Android Kenel](https://android.googlesource.com/kernel/common/+/refs/heads/android13-5.15-lts)的核心功能，使用[AnyBase Kernel](https://github.com/xingguangcuican6666/ABK)后端并使用AI幻觉构建的灵车内核 。内核运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「灵车」，导引灵车之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的系统，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「last_kmsg」的真相。
-
-
-## 特色功能
+> 你说得对，但是[Sailboat Kenrel](https://github.com/fanziyun/ABK_5.15_BACKPORT)是由[FanZiyun](https://github.com/fanziyun)基于[Android Kenel](https://android.googlesource.com/kernel/common/+/refs/heads/android13-5.15-lts)的核心功能，使用[AnyBase Kernel](https://github.com/xingguangcuican6666/ABK)工作流配合AI幻觉构建的灵车内核 。内核运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「灵车」，导引灵车之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的系统，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「last_kmsg」的真相。
 
 ### 内存与交换
 
@@ -36,8 +33,6 @@
   预读循环在 EOF 处收口，大页偏移的小文件读不再空转整个文件的页数；
 - arm64 LSE percpu 原子操作、TLB 刷新批量合并、页缓存影子项批量清理、FUSE 写路径
   预缺页移出关键路径。
-
-### 显示修复
 
 `stable_display_fix` 移除 5.15.185 起 `drm: Add valid clones check`——该检查令
 每笔厂商 `msm_drm` atomic commit 以 `-EINVAL` 失败
@@ -87,14 +82,13 @@ set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_display_fix;afte
 
 ### 3. 刷入后
 
-构建产物含 AnyKernel3 时，**KernelSU 模块随刷机自动安装**：固定 zram 策略、驱动
-重压缩扫描、按需切换压力开关。无 AK3 时该步骤仅告警并继续，也可手动刷入
+构建产物含 AnyKernel3 时，**KernelSU 模块随刷机自动安装**，无 AK3 时该步骤仅告警并继续，也可手动刷入
 `build/ksu/abk_runtime_tunables.zip`。
 
 可调参数：
 
-- `/sys/module/page_alloc/parameters/abk_gfp_fastfail*` —— 高阶分配快速失败
-- `/sys/module/cpufreq_schedutil/parameters/abk_sf_*` / `abk_sc_*` —— 智能调频下限与上限
+- `/sys/module/page_alloc/parameters/abk_gfp_fastfail*` 
+- `/sys/module/cpufreq_schedutil/parameters/abk_sf_*` / `abk_sc_*` 
 - `/sys/module/dynamic_readahead/parameters/{enable,fault_around}` —— 原厂动态预读开关和 ROM 的 UID 接口（默认 `SAIL_515_DYNAMIC_READAHEAD=y`；`m` 仅用于已配对内核的测试）
 - `/proc/iorap_node/collect` —— 原厂版本和计数（`ABK_515_IORAP2` 默认 `y`，`n` 关闭，`m` 仅供匹配内核的测试模块）
 - `zram.abk_comp_algo` / `zram.abk_lock_algo` / `zram.abk_recomp_algo` —— 算法锁
@@ -119,7 +113,6 @@ bash tests/smoke.sh build/abk-trees/216                        # 端到端 + 回
 
 ## 仓库结构
 
-| 路径 | 内容                            |
 |---|-------------------------------|
 | `scripts/` | **移植本体**：锚点引擎 + 三个 child 的组注册表 |
 | `tests/` | 单测、参考树抓取脚本                    |
