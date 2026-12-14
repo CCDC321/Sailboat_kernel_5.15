@@ -1,11 +1,9 @@
-# ABK 5.15 LTS Backport
+# Sailboat Kernel 5.15
 
 > [English](README_en.md)
 
-> 你说得对，但是[Sailboat Kenrel](https://github.com/fanziyun/ABK_5.15_BACKPORT)是由[FanZiyun](https://github.com/fanziyun)基于[Android Kenel](https://android.googlesource.com/kernel/common/+/refs/heads/android13-5.15-lts)的核心功能，使用[AnyBase Kernel](https://github.com/xingguangcuican6666/ABK)后端并使用AI幻觉构建的灵车内核 。内核运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「灵车」，导引灵车之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的系统，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「last_kmsg」的真相。
+> 你说得对，但是[Sailboat Kenrel](https://github.com/fanziyun/ABK_5.15_BACKPORT)是由[FanZiyun](https://github.com/fanziyun)基于[Android Kenel](https://android.googlesource.com/kernel/common/+/refs/heads/android13-5.15-lts)的核心功能，使用[AnyBase Kernel](https://github.com/xingguangcuican6666/ABK)工作流并依赖AI幻觉构建的灵车内核 。内核运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「灵车」，导引灵车之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的系统，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「last_kmsg」的真相
 
-
-## 特色功能
 
 ### 内存与交换
 
@@ -37,10 +35,7 @@
 - arm64 LSE percpu 原子操作、TLB 刷新批量合并、页缓存影子项批量清理、FUSE 写路径
   预缺页移出关键路径。
 
-### 显示修复
-
-`stable_display_fix` 移除 5.15.185 起 `drm: Add valid clones check`——该检查令
-每笔厂商 `msm_drm` atomic commit 以 `-EINVAL` 失败
+`stable_display_fix` 移除 5.15.185 起 `drm: Add valid clones check`
 
 ---
 
@@ -52,15 +47,9 @@
 | `stable_perf_backport` | 调度 / PSI / 块设备 / 调频策略 | 24 |
 | `stable_display_fix` | drm 黑屏修复 | 1 |
 
-共 **102 个移植组**（core 77 / perf 24 / display 1），同一串注入在 `android13-5.15-lts` 上使用。
-
 支持基线：**`android13-5.15-lts`（当前验证的 Makefile `SUBLEVEL` 为 226）**。
-Batch 44 起不再支持 `5.15.167 / .178 / .194` 三个发布基线 —— 本仓库从来只按锚点门控，
-不按版本号门控，因此撤档不改变任何组的形态。
 
 ---
-
-## 如何使用
 
 ### 1. 注入
 
@@ -87,8 +76,7 @@ set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_display_fix;afte
 
 ### 3. 刷入后
 
-构建产物含 AnyKernel3 时，**KernelSU 模块随刷机自动安装**：固定 zram 策略、驱动
-重压缩扫描、按需切换压力开关。无 AK3 时该步骤仅告警并继续，也可手动刷入
+构建产物含 AnyKernel3 时，**KernelSU 模块随刷机自动安装**，也可手动刷入
 `build/ksu/abk_runtime_tunables.zip`。
 
 可调参数：
