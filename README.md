@@ -5,11 +5,11 @@
 ## 这个仓库是干什么的
 
 - **研究对象**：Android13-5.15-LTS（`android13-5.15-lts`）纯 5.15 内核，不跨到 6.1，不迁 vendor 驱动到 6.x。
-- **上游基线**：`fanziyun/Sailboat_kernel_5.15`（ABK 5.15 LTS Backport，模块版本 v0.87.0），当前验证基线为 5.15.226。
+- **上游基线**：`fanziyun/Sailboat_kernel_5.15`（ABK 5.15 LTS Backport，模块版本 v0.87.0）；原始稳定基线为 5.15.226，本 fork 已用 ABK 构建并实机验证 `5.15.227-Sailboat-20261219-r2`（105 个补丁步骤）。
 - **模块组成**：`stable_backport_core`（内存/回收/zram/fs-mm 热点，77 组）、`stable_perf_backport`（调度/PSI/块设备/调频，24 组）、`stable_display_fix`（5.15.185 起 `drm: Add valid clones check` 导致 vendor `msm_drm` atomic commit 返回 `-EINVAL` 的黑屏修复，1 组）。
 - **主要特性**：zram 重压缩/writeback/算法锁、MGLRU、kcompressd、EEVDF 调度、PSI 增强、schedutil 智能调频、erofs/FUSE/arm64 热点优化等；详细清单见下方上游说明。
-- **使用方式**：通过 ABK 工作流的 `custom_external_modules` 在 `after_patch` 阶段注入三个模块，或只注入单个模块；这不是一个可直接刷入的独立 boot 镜像。
-- **MIX Fold 3 现状**：目前完成 fork 与双语研究说明，**尚未在 babylon 上编译/刷机验证**；babylon 还涉及折叠双屏（内屏 panel0/DSI-1 2160×1916、外屏 panel1/DSI-2 1080×2520）、触摸、相机、充电、KernelSU 与厂商 vendor 模块，需在测试机 30c9d9fb 上单独验证并保留回滚备份。
+- **使用方式**：通过 ABK 工作流的 `custom_external_modules` 在 `after_patch` 阶段注入三个模块，或只注入单个模块；仓库本身是模块集合，但已验证的 ABK 构建会产出可直接 `fastboot boot` 的 `boot.img` 与 AnyKernel3 zip（参数见下方）。
+- **MIX Fold 3 现状**：2026-12-19 已在测试机 30c9d9fb 用 `fastboot boot` 验证 v0.87.0 r2 可正常开机（未写分区，测试后已回 226）：ADB 上线、外屏 1080×2520 正常、`iorapd`/动态预读/ZRAM `lz4kd`+`zstd` 正常；内核配置与 226 逐符号对比差异 0（无 XR/BBR，恢复 `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE），无新增报错。触摸、相机、充电、温控与折叠屏长测仍待补充，刷入前请备份 boot 分区。
 - **研究文档**：[docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
 - **欢迎参与**：欢迎提交 issue/PR，补充 babylon 设备配置、5.15 LTS 更新跟踪、模块适配、测试记录与回滚经验；上游原作者与贡献者见文末 `docs/attribution.md`。
 
@@ -17,6 +17,20 @@
 
 ```text
 set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_backport_core;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_perf_backport;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+### babylon 已验证构建参数（2026-12-19，run 50462170952）
+
+- 工作流：`CCDC321/ABK` 的 `abk` 分支 → `kernel-custom.yml`（单内核，避免触发多版本矩阵）
+- `android13 / 5.15 / sub_level=X / os_patch_level=lts / revision=r11`
+- `kernelsu_variant=None`、`cancel_susfs=true`、`use_zram=true`、`zram_full_algo=true`、`use_ntsync=true`、`use_networking=false`、`virtualization_support=678`、`use_bbg/ddk/kpm/rekernel/supp_op=false`
+- `version=-Sailboat-20261219-r2`
+- `custom_kernel_options`：
+```text
+CONFIG_USER_NS=y
+CONFIG_IP6_NF_NAT=y
+CONFIG_IP6_NF_TARGET_MASQUERADE=y
+CONFIG_MACVLAN=y
 ```
 
 > 原仓 `fanziyun/Sailboat_kernel_5.15` 的说明、版权与 GPL-2.0 归属保持不变；本仓库仅增加 MIX Fold 3 研究说明与验证记录。
@@ -189,11 +203,11 @@ bash tests/smoke.sh build/abk-trees/216                        # 端到端 + 回
 ## What this repository is for
 
 - **Scope**: pure Android13-5.15-LTS kernel only. This is not a 5.15-to-6.1 port and does not move vendor drivers to 6.x.
-- **Upstream baseline**: `fanziyun/Sailboat_kernel_5.15` (ABK 5.15 LTS Backport, module version v0.87.0), validated against 5.15.226.
+- **Upstream baseline**: `fanziyun/Sailboat_kernel_5.15` (ABK 5.15 LTS Backport, module version v0.87.0); the original stable baseline is 5.15.226, and this fork has built and on-device validated `5.15.227-Sailboat-20261219-r2` (105 backport steps).
 - **Modules**: `stable_backport_core` (memory/reclaim/zram/fs-mm hot paths, 77 groups), `stable_perf_backport` (scheduler/PSI/block/DVFS, 24 groups), and `stable_display_fix` (fix for the `drm: Add valid clones check` added in 5.15.185 that makes vendor `msm_drm` atomic commits fail with `-EINVAL`, 1 group).
 - **Features**: zram recompression/writeback/compressor lock, MGLRU, kcompressd, EEVDF scheduler, PSI extensions, schedutil smart-freq, erofs/FUSE/arm64 hot-path optimizations, etc. See the upstream feature list below.
-- **Usage**: inject the three modules through ABK `custom_external_modules` at `after_patch`, or inject a single module. This repository is not a standalone flashable boot image.
-- **MIX Fold 3 status**: fork and bilingual research notes are complete; **no babylon build or on-device flash has been validated yet**. babylon has dual folding panels (inner panel0/DSI-1 2160x1916, cover panel1/DSI-2 1080x2520), touch, camera, charging, KernelSU and vendor modules, so it must be validated separately on test device 30c9d9fb with rollback backups.
+- **Usage**: inject the three modules through ABK `custom_external_modules` at `after_patch`, or inject a single module. The repository itself is a module set; the validated ABK build outputs a `boot.img` for `fastboot boot` plus an AnyKernel3 zip (recipe below).
+- **MIX Fold 3 status**: on 2026-12-19, v0.87.0 r2 was verified on test device 30c9d9fb via `fastboot boot` (not written to the boot partition; rebooted back to 226 afterwards): ADB and boot completed, cover panel 1080x2520 worked, `iorapd`/dynamic_readahead/ZRAM `lz4kd`+`zstd` worked, and the `/proc/config.gz` diff against 226 was 0 symbols (XR/BBR off; `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE restored) with no new errors. Touch, camera, charging, thermal and folding-panel long-run tests remain open; back up boot before flashing.
 - **Research doc**: [docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
 - **Contributions welcome**: issues/PRs for babylon device configuration, 5.15 LTS update tracking, module adaptation, test records and rollback notes. Upstream authors and credits remain in `docs/attribution.md`.
 
@@ -201,6 +215,20 @@ bash tests/smoke.sh build/abk-trees/216                        # 端到端 + 回
 
 ```text
 set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_backport_core;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_perf_backport;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+### Verified babylon build recipe (2026-12-19, run 50462170952)
+
+- Workflow: `CCDC321/ABK`, branch `abk`, `kernel-custom.yml` (single kernel; do not use the multi-version matrix for a one-off build).
+- `android13 / 5.15 / sub_level=X / os_patch_level=lts / revision=r11`
+- `kernelsu_variant=None`, `cancel_susfs=true`, `use_zram=true`, `zram_full_algo=true`, `use_ntsync=true`, `use_networking=false`, `virtualization_support=678`, `use_bbg/ddk/kpm/rekernel/supp_op=false`
+- `version=-Sailboat-20261219-r2`
+- `custom_kernel_options`:
+```text
+CONFIG_USER_NS=y
+CONFIG_IP6_NF_NAT=y
+CONFIG_IP6_NF_TARGET_MASQUERADE=y
+CONFIG_MACVLAN=y
 ```
 
 > Upstream documentation, copyright and GPL-2.0 attribution remain unchanged; this fork only adds MIX Fold 3 research notes and validation records.
