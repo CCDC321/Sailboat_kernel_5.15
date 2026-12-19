@@ -13,6 +13,9 @@ source "$MODULE_DIR/scripts/libabk.sh"
 # shellcheck disable=SC1091
 source "$MODULE_DIR/scripts/stable_backport.sh"
 
+# babylon: keep XR grouped writeback off until the ROM initializes its backing store.
+: "${SAIL_515_XR_ZRAM:=0}"
+
 abk_require_env KERNEL_ROOT DEFCONFIG CUSTOM_EXTERNAL_MODULE_STAGE
 
 module_name="${ABK_MODULE_SET_NAME:-${ABK_MODULE_NAME:-ABK external module}}"
