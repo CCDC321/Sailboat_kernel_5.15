@@ -13,6 +13,8 @@
 #include <trace/hooks/binder.h>
 #include <linux/random.h>
 #include <linux/of.h>
+#include <linux/hashtable.h>
+#include <linux/spinlock.h>
 
 #if IS_ENABLED(CONFIG_OPLUS_FEATURE_SCHED_ASSIST)
 #include "../sched_assist/sa_common.h"
@@ -56,6 +58,90 @@ unsigned int sync_use_t_vendordata = 0;
 static struct binder_proc *system_server_proc = NULL;
 static DEFINE_SPINLOCK(binder_ref_lock);
 #endif
+
+struct oplus_binder_tdata {
+	struct hlist_node node;
+	struct binder_transaction *transaction;
+	unsigned long long value;
+};
+
+DEFINE_HASHTABLE(oplus_binder_tdata_table, 10);
+static DEFINE_SPINLOCK(oplus_binder_tdata_lock);
+
+static unsigned long long oplus_binder_tdata_get(struct binder_transaction *t)
+{
+	struct oplus_binder_tdata *entry;
+	unsigned long flags;
+	unsigned long long value = 0;
+
+	spin_lock_irqsave(&oplus_binder_tdata_lock, flags);
+	hash_for_each_possible(oplus_binder_tdata_table, entry, node,
+			       (unsigned long)t) {
+		if (entry->transaction == t) {
+			value = entry->value;
+			break;
+		}
+	}
+	spin_unlock_irqrestore(&oplus_binder_tdata_lock, flags);
+	return value;
+}
+
+static bool oplus_binder_tdata_set(struct binder_transaction *t,
+				   unsigned long long value)
+{
+	struct oplus_binder_tdata *entry;
+	struct oplus_binder_tdata *allocated;
+	unsigned long flags;
+	bool found = false;
+
+	allocated = kmalloc(sizeof(*allocated), GFP_ATOMIC);
+	if (!allocated)
+		return false;
+	allocated->transaction = t;
+	allocated->value = value;
+	INIT_HLIST_NODE(&allocated->node);
+
+	spin_lock_irqsave(&oplus_binder_tdata_lock, flags);
+	hash_for_each_possible(oplus_binder_tdata_table, entry, node,
+			       (unsigned long)t) {
+		if (entry->transaction == t) {
+			entry->value = value;
+			found = true;
+			break;
+		}
+	}
+	if (!found)
+		hash_add(oplus_binder_tdata_table, &allocated->node,
+			 (unsigned long)t);
+	spin_unlock_irqrestore(&oplus_binder_tdata_lock, flags);
+
+	if (found)
+		kfree(allocated);
+	return true;
+}
+
+static unsigned long long oplus_binder_tdata_clear(
+	struct binder_transaction *t)
+{
+	struct oplus_binder_tdata *entry;
+	struct oplus_binder_tdata *removed = NULL;
+	unsigned long flags;
+	unsigned long long value = 0;
+
+	spin_lock_irqsave(&oplus_binder_tdata_lock, flags);
+	hash_for_each_possible(oplus_binder_tdata_table, entry, node,
+			       (unsigned long)t) {
+		if (entry->transaction == t) {
+			value = entry->value;
+			hash_del(&entry->node);
+			removed = entry;
+			break;
+		}
+	}
+	spin_unlock_irqrestore(&oplus_binder_tdata_lock, flags);
+	kfree(removed);
+	return value;
+}
 
 #define trace_binder_debug(x...) \
 	do { \
@@ -133,7 +219,7 @@ struct oplus_binder_struct *get_oplus_binder_struct(struct binder_transaction *t
 		return NULL;
 	}
 
-	obs = (struct oplus_binder_struct *)(t->android_vendor_data1);
+	obs = (struct oplus_binder_struct *)oplus_binder_tdata_get(t);
 	if (!alloc) {
 		trace_binder_get_obs(t, obs, alloc, "no alloc");
 		return obs;
@@ -143,7 +229,12 @@ struct oplus_binder_struct *get_oplus_binder_struct(struct binder_transaction *t
 		return obs;
 	} else if (alloc) {
 		obs = alloc_oplus_binder_struct();
-		t->android_vendor_data1 = (unsigned long long)obs;
+		if (!obs)
+			return NULL;
+		if (!oplus_binder_tdata_set(t, (unsigned long long)obs)) {
+			free_oplus_binder_struct(obs);
+			return NULL;
+		}
 		trace_binder_get_obs(t, obs, alloc, "after alloc");
 		return obs;
 	} else {
@@ -155,7 +246,7 @@ static void set_obs_not_async_ux(struct binder_transaction *t, struct oplus_bind
 {
 	obs = (struct oplus_binder_struct *)OBS_NOT_ASYNC_UX_VALUE;
 	if (!IS_ERR_OR_NULL(t)) {
-		t->android_vendor_data1 = (unsigned long long)obs;
+		oplus_binder_tdata_set(t, (unsigned long long)obs);
 	}
 }
 
@@ -368,7 +459,7 @@ static void binder_ux_state_systrace(struct task_struct *from, struct task_struc
 				max_threads = proc->max_threads;
 			}
 			if (t && binder_is_sync_mode(t->flags)) {
-				t_vendordata = t->android_vendor_data1;
+				t_vendordata = oplus_binder_tdata_get(t);
 			}
 
 			memset(buf, 0, sizeof(buf));
@@ -428,28 +519,30 @@ static void binder_ux_state_systrace(struct task_struct *from, struct task_struc
 static inline void set_sync_t_ux_state(struct binder_transaction *t, bool enable,
 	bool sync, bool is_servicemg)
 {
+	unsigned long long value;
+
 	if (!sync_use_t_vendordata || !sync || !t || !is_servicemg) {
 		return;
 	}
 
-	/*
-	if t->android_vendor_data1 is occupied, stop use vendordata any more.
-	*/
-	if (t->android_vendor_data1 & CHECK_T_VENDORDATA_OCCUPIED) {
+	value = oplus_binder_tdata_get(t);
+	if (value & CHECK_T_VENDORDATA_OCCUPIED) {
 		sync_use_t_vendordata = 0;
 		return;
 	}
 
-	t->android_vendor_data1 &= (~T_SYNC_UX_MASK);
+	value &= (~T_SYNC_UX_MASK);
 	if (enable) {
-		t->android_vendor_data1 |= T_IS_SYNC_UX;
+		value |= T_IS_SYNC_UX;
 		binder_ux_state_systrace(current, NULL, STATE_SET_T_VENDORDATA,
 			LOG_BINDER_SYSTRACE_LVL0, t, NULL);
 	} else {
-		t->android_vendor_data1 |= T_NOT_SYNC_UX;
+		value |= T_NOT_SYNC_UX;
 		binder_ux_state_systrace(current, NULL, STATE_UNSET_T_VENDORDATA,
 			LOG_BINDER_SYSTRACE_LVL0, t, NULL);
 	}
+	if (!oplus_binder_tdata_set(t, value))
+		sync_use_t_vendordata = 0;
 }
 
 static inline bool is_sync_t_ux_state(struct binder_transaction *t,
@@ -459,7 +552,7 @@ static inline bool is_sync_t_ux_state(struct binder_transaction *t,
 	if (!sync_use_t_vendordata || !sync || !t || !is_servicemg) {
 		return true;
 	}
-	if ((t->android_vendor_data1 & T_SYNC_UX_MASK) == T_IS_SYNC_UX)
+	if ((oplus_binder_tdata_get(t) & T_SYNC_UX_MASK) == T_IS_SYNC_UX)
 		return true;
 	else
 		return false;
@@ -1008,17 +1101,13 @@ static void android_vh_binder_buffer_release_handler(void *unused,
 
 static void android_vh_free_oplus_binder_struct_handler(void *unused, struct binder_transaction *t)
 {
-	struct oplus_binder_struct *obs = (struct oplus_binder_struct *)(t->android_vendor_data1);
+	struct oplus_binder_struct *obs;
 
-	if (unlikely(!g_sched_enable) || unlikely(!g_async_ux_enable)) {
+	if (IS_ERR_OR_NULL(t))
 		return;
-	}
-	if (binder_is_sync_mode(t->flags)) {
-		return;
-	}
+	obs = (struct oplus_binder_struct *)oplus_binder_tdata_clear(t);
 	trace_binder_t_obs(t, obs, "free_obs");
 	free_oplus_binder_struct(obs);
-	t->android_vendor_data1 = 0;
 }
 
 static bool binder_dynamic_enqueue_work_ilocked(struct binder_work *work,
