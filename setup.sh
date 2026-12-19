@@ -14,7 +14,9 @@ source "$MODULE_DIR/scripts/libabk.sh"
 source "$MODULE_DIR/scripts/stable_backport.sh"
 
 # babylon: keep XR grouped writeback off until the ROM initializes its backing store.
+# Export it: scripts/abk_stable_core.py reads os.environ, not the shell variable.
 : "${SAIL_515_XR_ZRAM:=0}"
+export SAIL_515_XR_ZRAM
 
 abk_require_env KERNEL_ROOT DEFCONFIG CUSTOM_EXTERNAL_MODULE_STAGE
 
