@@ -4298,20 +4298,8 @@
   },
   {
    "op": "append",
-   "path": "common/kernel/sched/Makefile",
-   "text": "# sailboat_oplus_ux_sched: WALT scheduling support\nobj-$(CONFIG_SCHED_WALT) += walt/\n",
-   "child": "oplus_ux_sched"
-  },
-  {
-   "op": "append",
    "path": "common/init/Kconfig",
    "text": "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler options\nsource \"kernel/oplus_cpu/Kconfig\"",
-   "child": "oplus_ux_sched"
-  },
-  {
-   "op": "append",
-   "path": "common/init/Kconfig",
-   "text": "# sailboat_oplus_ux_sched: WALT scheduler options\nsource \"kernel/sched/walt/Kconfig\"",
    "child": "oplus_ux_sched"
   },
   {
@@ -4319,21 +4307,8 @@
    "path": "common/arch/arm64/configs/gki_defconfig",
    "values": {
     "CONFIG_OPLUS_FEATURE_SCHED_ASSIST": "m",
-    "CONFIG_OPLUS_BINDER_STRATEGY": "m",
-    "CONFIG_SCHED_WALT": "m"
+    "CONFIG_OPLUS_BINDER_STRATEGY": "m"
    },
-   "child": "oplus_ux_sched"
-  },
-  {
-   "op": "copy",
-   "source": "files/include/linux/qcom-cpufreq-hw.h",
-   "path": "common/include/linux/qcom-cpufreq-hw.h",
-   "child": "oplus_ux_sched"
-  },
-  {
-   "op": "copy",
-   "source": "files/include/linux/sched/walt.h",
-   "path": "common/include/linux/sched/walt.h",
    "child": "oplus_ux_sched"
   },
   {
@@ -4553,142 +4528,195 @@
    "child": "oplus_ux_sched"
   },
   {
+   "op": "append",
+   "path": "common/kernel/Makefile",
+   "text": "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler modules\nobj-y += oplus_cpu/\n",
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "append",
+   "path": "common/init/Kconfig",
+   "text": "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler options\nsource \"kernel/oplus_cpu/Kconfig\"",
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "config",
+   "path": "common/arch/arm64/configs/gki_defconfig",
+   "values": {
+    "CONFIG_OPLUS_FEATURE_SCHED_ASSIST": "m",
+    "CONFIG_OPLUS_BINDER_STRATEGY": "m"
+   },
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "append",
+   "path": "common/kernel/sched/Makefile",
+   "text": "# sailboat_oplus_ux_walt: WALT scheduling support\nobj-$(CONFIG_SCHED_WALT) += walt/\n",
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "append",
+   "path": "common/init/Kconfig",
+   "text": "# sailboat_oplus_ux_walt: WALT scheduler options\nsource \"kernel/sched/walt/Kconfig\"",
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "config",
+   "path": "common/arch/arm64/configs/gki_defconfig",
+   "values": {
+    "CONFIG_SCHED_WALT": "m"
+   },
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "copy",
+   "source": "files/include/linux/qcom-cpufreq-hw.h",
+   "path": "common/include/linux/qcom-cpufreq-hw.h",
+   "child": "oplus_ux_walt"
+  },
+  {
+   "op": "copy",
+   "source": "files/include/linux/sched/walt.h",
+   "path": "common/include/linux/sched/walt.h",
+   "child": "oplus_ux_walt"
+  },
+  {
    "op": "copy",
    "source": "files/kernel/sched/walt/Kconfig",
    "path": "common/kernel/sched/walt/Kconfig",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/Makefile",
    "path": "common/kernel/sched/walt/Makefile",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/boost.c",
    "path": "common/kernel/sched/walt/boost.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/core_ctl.c",
    "path": "common/kernel/sched/walt/core_ctl.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/cpufreq_walt.c",
    "path": "common/kernel/sched/walt/cpufreq_walt.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/fixup.c",
    "path": "common/kernel/sched/walt/fixup.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/input-boost.c",
    "path": "common/kernel/sched/walt/input-boost.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/perf_trace_counters.h",
    "path": "common/kernel/sched/walt/perf_trace_counters.h",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/preemptirq_long.c",
    "path": "common/kernel/sched/walt/preemptirq_long.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/preemptirq_long.h",
    "path": "common/kernel/sched/walt/preemptirq_long.h",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/sched_avg.c",
    "path": "common/kernel/sched/walt/sched_avg.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/sysctl.c",
    "path": "common/kernel/sched/walt/sysctl.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/trace.c",
    "path": "common/kernel/sched/walt/trace.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/trace.h",
    "path": "common/kernel/sched/walt/trace.h",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt.c",
    "path": "common/kernel/sched/walt/walt.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt.h",
    "path": "common/kernel/sched/walt/walt.h",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_cfs.c",
    "path": "common/kernel/sched/walt/walt_cfs.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_debug.c",
    "path": "common/kernel/sched/walt/walt_debug.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_debug.h",
    "path": "common/kernel/sched/walt/walt_debug.h",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_halt.c",
    "path": "common/kernel/sched/walt/walt_halt.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_lb.c",
    "path": "common/kernel/sched/walt/walt_lb.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_rt.c",
    "path": "common/kernel/sched/walt/walt_rt.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   },
   {
    "op": "copy",
    "source": "files/kernel/sched/walt/walt_tp.c",
    "path": "common/kernel/sched/walt/walt_tp.c",
-   "child": "oplus_ux_sched"
+   "child": "oplus_ux_walt"
   }
  ]
 }

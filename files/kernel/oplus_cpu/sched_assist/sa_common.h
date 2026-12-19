@@ -408,7 +408,7 @@ extern android_rvh_schedule_handler_t fbg_android_rvh_schedule_callback;
 extern struct kmem_cache *oplus_task_struct_cachep;
 
 #define ots_to_ts(ots)	(ots->task)
-#define OTS_IDX			0
+#define OTS_IDX			3
 
 static inline struct oplus_task_struct *get_oplus_task_struct(struct task_struct *t)
 {
@@ -419,7 +419,7 @@ static inline struct oplus_task_struct *get_oplus_task_struct(struct task_struct
 		return NULL;
 
 	ots = (struct oplus_task_struct *) READ_ONCE(t->android_oem_data1[OTS_IDX]);
-	if (IS_ERR_OR_NULL(ots))
+	if (!virt_addr_valid(ots) || READ_ONCE(ots->task) != t)
 		return NULL;
 
 	return ots;

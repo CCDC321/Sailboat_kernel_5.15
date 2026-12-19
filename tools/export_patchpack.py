@@ -39,6 +39,7 @@ CHILDREN = (
     ("stable_perf_backport", "abk_stable_perf"),
     ("stable_display_fix", "abk_stable_display"),
     ("oplus_ux_sched", "abk_oplus_ux"),
+    ("oplus_ux_walt", "abk_oplus_ux"),
 )
 
 DEFCONFIG_REL = "arch/arm64/configs/gki_defconfig"
@@ -330,41 +331,44 @@ def apply_overlay(child, work, builder):
         if marker not in text:
             text += "\n" + marker + "\nobj-y += moon_kmsg.o\n"
             makefile.write_bytes(text.encode("utf-8"))
-    elif child == "oplus_ux_sched":
+    elif child in ("oplus_ux_sched", "oplus_ux_walt"):
         source = REPO / "files/kernel/oplus_cpu"
         target = Path(work) / "kernel/oplus_cpu"
         copy_tree(source, target)
-        copy_tree(
-            REPO / "files/kernel/sched/walt",
-            Path(work) / "kernel/sched/walt")
-        copy_tree(
-            REPO / "files/include/linux",
-            Path(work) / "include/linux")
         builder.add_append(
             "kernel/Makefile",
             "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler modules\n"
             "obj-y += oplus_cpu/\n",
             child)
         builder.add_append(
-            "kernel/sched/Makefile",
-            "# sailboat_oplus_ux_sched: WALT scheduling support\n"
-            "obj-$(CONFIG_SCHED_WALT) += walt/\n",
-            child)
-        builder.add_append(
             "init/Kconfig",
             "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler options\n"
             'source "kernel/oplus_cpu/Kconfig"',
             child)
-        builder.add_append(
-            "init/Kconfig",
-            "# sailboat_oplus_ux_sched: WALT scheduler options\n"
-            'source "kernel/sched/walt/Kconfig"',
-            child)
         builder.add_configs({
             "CONFIG_OPLUS_FEATURE_SCHED_ASSIST": "m",
             "CONFIG_OPLUS_BINDER_STRATEGY": "m",
-            "CONFIG_SCHED_WALT": "m",
         }, child)
+        if child == "oplus_ux_walt":
+            copy_tree(
+                REPO / "files/kernel/sched/walt",
+                Path(work) / "kernel/sched/walt")
+            copy_tree(
+                REPO / "files/include/linux",
+                Path(work) / "include/linux")
+            builder.add_append(
+                "kernel/sched/Makefile",
+                "# sailboat_oplus_ux_walt: WALT scheduling support\n"
+                "obj-$(CONFIG_SCHED_WALT) += walt/\n",
+                child)
+            builder.add_append(
+                "init/Kconfig",
+                "# sailboat_oplus_ux_walt: WALT scheduler options\n"
+                'source "kernel/sched/walt/Kconfig"',
+                child)
+            builder.add_configs({
+                "CONFIG_SCHED_WALT": "m",
+            }, child)
     after = snapshot(work)
 
     def guard_for(rel):
