@@ -20,6 +20,10 @@ abk_xr_extm_property() (
 
 abk_xr_extm_properties() (
   [ -n "$(getprop ro.mi.os.version.name 2>/dev/null)" ] || exit 0
+  # Only set XR/UMMS/SmartCache props when the kernel actually provides an XR path.
+  # With SAIL_515_XR_ZRAM=0 (babylon baseline), CONFIG_ZRAM_XR_GROUP/SMART_CACHE are off;
+  # writing these props unconditionally would be redundant and misleading.
+  [ -e "${ABK_SYS_ROOT:-/sys}/block/zram0/zgroup_enable" ] || [ -e "${ABK_SYS_ROOT:-/sys}/kernel/smart_cache/enable" ] || exit 0
   prop_tool="${NVBASE:-/data/adb}/ksu/bin/resetprop"
   if [ ! -x "$prop_tool" ]; then
     prop_tool=$(command -v resetprop) || {
