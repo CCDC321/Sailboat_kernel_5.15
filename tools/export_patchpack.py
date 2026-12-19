@@ -334,19 +334,36 @@ def apply_overlay(child, work, builder):
         source = REPO / "files/kernel/oplus_cpu"
         target = Path(work) / "kernel/oplus_cpu"
         copy_tree(source, target)
+        copy_tree(
+            REPO / "files/kernel/sched/walt",
+            Path(work) / "kernel/sched/walt")
+        copy_tree(
+            REPO / "files/include/linux/sched",
+            Path(work) / "include/linux/sched")
         builder.add_append(
             "kernel/Makefile",
             "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler modules\n"
             "obj-y += oplus_cpu/\n",
             child)
         builder.add_append(
+            "kernel/sched/Makefile",
+            "# sailboat_oplus_ux_sched: WALT scheduling support\n"
+            "obj-$(CONFIG_SCHED_WALT) += walt/\n",
+            child)
+        builder.add_append(
             "init/Kconfig",
             "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler options\n"
             'source "kernel/oplus_cpu/Kconfig"',
             child)
+        builder.add_append(
+            "init/Kconfig",
+            "# sailboat_oplus_ux_sched: WALT scheduler options\n"
+            'source "kernel/sched/walt/Kconfig"',
+            child)
         builder.add_configs({
             "CONFIG_OPLUS_FEATURE_SCHED_ASSIST": "m",
             "CONFIG_OPLUS_BINDER_STRATEGY": "m",
+            "CONFIG_SCHED_WALT": "m",
         }, child)
     after = snapshot(work)
 
