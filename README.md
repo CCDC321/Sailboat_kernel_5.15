@@ -1,6 +1,29 @@
-# Sailboat Kernel 5.15
+# Sailboat Kernel 5.15 — MIX Fold 3 (babylon) 纯 5.15 内核研究
 
-> [English](README_en.md)
+> 中文说明在上，英文说明在下。这是 `fanziyun/Sailboat_kernel_5.15` 的公开研究 fork，用于小米 MIX Fold 3（babylon）的纯 5.15 内核研究、更新跟踪与 ABK 回移模块验证。
+
+## 这个仓库是干什么的
+
+- **研究对象**：Android13-5.15-LTS（`android13-5.15-lts`）纯 5.15 内核，不跨到 6.1，不迁 vendor 驱动到 6.x。
+- **上游基线**：`fanziyun/Sailboat_kernel_5.15`（ABK 5.15 LTS Backport，模块版本 v0.87.0），当前验证基线为 5.15.226。
+- **模块组成**：`stable_backport_core`（内存/回收/zram/fs-mm 热点，77 组）、`stable_perf_backport`（调度/PSI/块设备/调频，24 组）、`stable_display_fix`（5.15.185 起 `drm: Add valid clones check` 导致 vendor `msm_drm` atomic commit 返回 `-EINVAL` 的黑屏修复，1 组）。
+- **主要特性**：zram 重压缩/writeback/算法锁、MGLRU、kcompressd、EEVDF 调度、PSI 增强、schedutil 智能调频、erofs/FUSE/arm64 热点优化等；详细清单见下方上游说明。
+- **使用方式**：通过 ABK 工作流的 `custom_external_modules` 在 `after_patch` 阶段注入三个模块，或只注入单个模块；这不是一个可直接刷入的独立 boot 镜像。
+- **MIX Fold 3 现状**：目前完成 fork 与双语研究说明，**尚未在 babylon 上编译/刷机验证**；babylon 还涉及折叠双屏（内屏 panel0/DSI-1 2160×1916、外屏 panel1/DSI-2 1080×2520）、触摸、相机、充电、KernelSU 与厂商 vendor 模块，需在测试机 30c9d9fb 上单独验证并保留回滚备份。
+- **研究文档**：[docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
+- **欢迎参与**：欢迎提交 issue/PR，补充 babylon 设备配置、5.15 LTS 更新跟踪、模块适配、测试记录与回滚经验；上游原作者与贡献者见文末 `docs/attribution.md`。
+
+### ABK 注入示例（本 fork）
+
+```text
+set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_backport_core;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_perf_backport;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+> 原仓 `fanziyun/Sailboat_kernel_5.15` 的说明、版权与 GPL-2.0 归属保持不变；本仓库仅增加 MIX Fold 3 研究说明与验证记录。
+
+---
+
+## 上游说明（中文）
 
 > 你说得对，但是[Sailboat Kenrel](https://github.com/fanziyun/ABK_5.15_BACKPORT)是由[FanZiyun](https://github.com/fanziyun)基于[Android Kenel](https://android.googlesource.com/kernel/common/+/refs/heads/android13-5.15-lts)的核心功能，使用[AnyBase Kernel](https://github.com/xingguangcuican6666/ABK)工作流并依赖AI幻觉构建的灵车内核 。内核运行在一个被称作[「安卓」](https://baike.baidu.com/item/android/60243)的系统，在这里，被系统选中的人将被授予「灵车」，导引灵车之力。你将扮演一位名为「小白」的神秘用户，在自由的使用中安装不同版本、各有千秋独特的系统，和它们一起运行，找出崩溃闪退的原因，同时逐步发掘「last_kmsg」的真相
 
@@ -155,3 +178,213 @@ bash tests/smoke.sh build/abk-trees/216                        # 端到端 + 回
 完整版权归属、逐 commit 署名与作者清单见 [docs/attribution.md](docs/attribution.md)
 
 本项目使用了 AI 辅助开发。
+
+
+---
+
+# Sailboat Kernel 5.15 — Pure 5.15 Kernel Research for MIX Fold 3 (babylon)
+
+> Chinese section first, English section below. This is a public research fork of `fanziyun/Sailboat_kernel_5.15` for the Xiaomi MIX Fold 3 (babylon): pure 5.15 kernel study, upstream update tracking and ABK backport-module validation.
+
+## What this repository is for
+
+- **Scope**: pure Android13-5.15-LTS kernel only. This is not a 5.15-to-6.1 port and does not move vendor drivers to 6.x.
+- **Upstream baseline**: `fanziyun/Sailboat_kernel_5.15` (ABK 5.15 LTS Backport, module version v0.87.0), validated against 5.15.226.
+- **Modules**: `stable_backport_core` (memory/reclaim/zram/fs-mm hot paths, 77 groups), `stable_perf_backport` (scheduler/PSI/block/DVFS, 24 groups), and `stable_display_fix` (fix for the `drm: Add valid clones check` added in 5.15.185 that makes vendor `msm_drm` atomic commits fail with `-EINVAL`, 1 group).
+- **Features**: zram recompression/writeback/compressor lock, MGLRU, kcompressd, EEVDF scheduler, PSI extensions, schedutil smart-freq, erofs/FUSE/arm64 hot-path optimizations, etc. See the upstream feature list below.
+- **Usage**: inject the three modules through ABK `custom_external_modules` at `after_patch`, or inject a single module. This repository is not a standalone flashable boot image.
+- **MIX Fold 3 status**: fork and bilingual research notes are complete; **no babylon build or on-device flash has been validated yet**. babylon has dual folding panels (inner panel0/DSI-1 2160x1916, cover panel1/DSI-2 1080x2520), touch, camera, charging, KernelSU and vendor modules, so it must be validated separately on test device 30c9d9fb with rollback backups.
+- **Research doc**: [docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
+- **Contributions welcome**: issues/PRs for babylon device configuration, 5.15 LTS update tracking, module adaptation, test records and rollback notes. Upstream authors and credits remain in `docs/attribution.md`.
+
+### ABK injection example (this fork)
+
+```text
+set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_backport_core;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_perf_backport;after_patch|set:https://github.com/CCDC321/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+> Upstream documentation, copyright and GPL-2.0 attribution remain unchanged; this fork only adds MIX Fold 3 research notes and validation records.
+
+---
+
+## Upstream documentation (English)
+
+## Features
+
+### Memory and swap
+
+| Feature | Description |
+|---|---|
+| **zram recompression** | Pages idle past a threshold are recompressed with zstd, so the same RAM holds more apps |
+| **Compressor lock** | The primary/secondary algorithms are pinned to the measured pair and made **read-only**, so the ROM cannot later switch them |
+| **zram writeback** | Upstream fixes landed after the 5.15 branch froze this code: reset no longer walks past the table, the scan bound is derived under the lock, and the write budget is page-aligned |
+| **Proactive reclaim** | `memory.reclaim` gets decaying batch sizes, a `swappiness=` argument, and no longer blocks system suspend |
+| **kcompressd offload** | Compress-and-swap-out moves off kswapd onto a per-node kthread, so reclaim latency excludes compression cost |
+| **Low-memory fast fail** | Under pressure, THP-class high-order allocations fall back to their caller after one try instead of blocking in direct reclaim |
+| **HyperOS dynamic readahead (opt-in)** | Shrinks background readahead under pressure and restores the stock `fault_around` UID interface |
+| **MGLRU** | Aging feedback, refault detection and workingset cleanup at the upstream v6.14 versions; the reclaim loop and dirty/writeback handling at the upstream v7.2 rewrite |
+| **Page alloc / cgroup / fault paths** | Cpuset insane-config bail-out, lock-free percpu freelist reads, per-memcg proactive reclaim, hugepage fault fast path |
+
+### Scheduler and responsiveness
+
+- **EEVDF scheduler** — the fair scheduler 5.15 natively lacks, with wakeup
+  preemption and `PREEMPT_SHORT`;
+- **NOHZ idle balance / RT scan optimizations / steal-time accounting**;
+- **PSI extensions** — IRQ pressure tracking and a per-cgroup pressure switch;
+- **schedutil smart-freq** — holds a frequency floor under burst load, with an
+  optional ceiling clamp (off by default);
+- **blk-mq async depth**, plus locking, semaphore and socket-release
+  simplifications.
+
+### Files and processes
+
+- Hot paths for fd-table allocation, `close_range`, slab alloc/free and fault
+  allocation;
+- the erofs read path requests its temporary bounce pages with `GFP_NOWAIT`, so a
+  readahead shot no longer enters direct reclaim, and the readmore prefetch walk
+  stops at EOF so a read at a large page offset cannot spin through the whole
+  file's page count;
+- arm64 LSE percpu atomics, batched TLB flushes, batched page-cache shadow
+  eviction, and FUSE's write-path prefault moved out of the critical path.
+
+### Display fix
+
+`stable_display_fix` removes the `drm: Add valid clones check` added in 5.15.185
+— that check makes every vendor `msm_drm` atomic commit fail with `-EINVAL`.
+
+---
+
+## Children
+
+| child id | content | groups |
+|---|---|---:|
+| `stable_backport_core` | memory / reclaim / zram / fs-mm hot paths | 77 |
+| `stable_perf_backport` | scheduler / PSI / block / DVFS policy | 24 |
+| `stable_display_fix` | the drm black-screen fix | 1 |
+
+**102 graft groups** in total (core 77 / perf 24 / display 1); one injection string covers `android13-5.15-lts`.
+
+Supported baseline: **`android13-5.15-lts`** (rolling branch, verified Makefile
+`SUBLEVEL`: 226). Batch 44
+dropped the `5.15.167` / `.178` / `.194` release baselines. This registry never
+version-gated anything -- it gates on text anchors only -- so the discard does
+not change any group's shape.
+
+---
+
+## How to use
+
+### 1. Injection
+
+Put this into `custom_external_modules` (CI runs entries in input order, all at
+`after_patch`):
+
+```
+set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_backport_core;after_patch|set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_perf_backport;after_patch|set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+Single child only:
+
+```
+set:https://github.com/fanziyun/Sailboat_kernel_5.15.git#stable_display_fix;after_patch
+```
+
+### 2. Optional
+
+| variable | effect |
+|---|---|
+| `ABK_515_DEFCONFIG_ALIGN=1` | adds the 6.6-GKI config deltas (LRU_GEN, BBR, BLK_WBT, …) whose 5.15 code already exists |
+| `SAIL_515_XR_ZRAM=0` | [XR grouped writeback, UMMS controls and SmartCache](docs/xr_zram.md) are built by default; `0` opts out. Activating XR on the primary swap still requires adapted ROM backing provisioning |
+| `SAIL_515_DEFCONFIG_ROM=1` | Enables `CONFIG_ZRAM_WRITEBACK` independently when XR is disabled (legacy `ABK_515_DEFCONFIG_ROM` is used only if unset) |
+| `ABK_515_DEFCONFIG_PSI=1` | per-cgroup PSI tier: drops `cgroup_disable=pressure` (off by default) |
+| `ABK_515_KSU_MODULE=0` | skip packing the KernelSU module |
+
+### 3. After flashing
+
+When the build has an AnyKernel3 tree, the **KernelSU module installs itself
+with the flash**: it holds the zram policy, drives the recompression sweeps and
+toggles the pressure switches. Without an AK3 tree the step warns and continues;
+the zip at `build/ksu/abk_runtime_tunables.zip` can also be flashed by hand.
+
+Knobs:
+
+- `/sys/module/page_alloc/parameters/abk_gfp_fastfail*` — high-order fast-fail
+- `/sys/module/cpufreq_schedutil/parameters/abk_sf_*` / `abk_sc_*` — smart-freq
+  floor and cap
+- `/sys/module/dynamic_readahead/parameters/{enable,fault_around}` — stock switch and ROM-owned UID interface (default `SAIL_515_DYNAMIC_READAHEAD=y`; `m` is only for paired-kernel tests)
+- `/proc/iorap_node/collect` — stock version and counters (`ABK_515_IORAP2` defaults to `y`; `n` disables it, and `m` is for matching-kernel module tests)
+- `zram.abk_comp_algo` / `zram.abk_lock_algo` / `zram.abk_recomp_algo` — the
+  compressor lock
+- `vm.kcompressd` — the offload thread's soft limit
+
+Full knob table:
+[ksu/abk_runtime_tunables/README.md](ksu/abk_runtime_tunables/README.md).
+
+---
+
+## Verification
+
+```bash
+python3 -m py_compile scripts/*.py tests/*.py                  # syntax gate
+bash -n setup.sh scripts/*.sh tests/*.sh tools/*.sh ksu/*/*.sh # shell syntax gate
+python3 tests/stable_5_15_test.py                              # unit tests (no tree needed)
+bash tests/fetch_sublevel_tree.sh android13-5.15-lts build/abk-trees/216  # fetch a reference tree
+python3 tests/implementation_audit.py build/abk-trees/216      # content audit
+python3 tests/step_audit.py build/abk-trees/216                # per-step anchor audit
+bash tests/smoke.sh build/abk-trees/216                        # end-to-end + rollback
+```
+
+---
+
+## Repository layout
+
+| path | content |
+|---|---|
+| `scripts/` | **the graft logic itself**: anchor engine + the three children's group registry |
+| `tests/` | unit tests, reference-tree fetcher |
+| `docs/` | project documentation, attribution |
+| `tools/` | 5 device-facing CLIs |
+| `ksu/` | KernelSU module sources |
+| `CHANGELOG.md` | per-batch reports + batch index/backlog (former `plan.md`, merged in) |
+| `research/` | upstream patch archive and reference trees |
+
+---
+
+## Index
+
+- measurements — [CHANGELOG.md](CHANGELOG.md)
+- how a feature was surveyed and weighed — `docs/survey_*.md`
+- grafting rules — [docs/porting_policy.md](docs/porting_policy.md)
+- how to add a new graft group — [docs/group_recipe.md](docs/group_recipe.md)
+
+---
+
+## About
+
+An independent, unofficial backport of upstream Linux commits, unaffiliated with
+any vendor's or distribution's official kernel release.
+
+This kernel integrates and adapts the work of the following developers and
+projects (in no particular order):
+
+| developer / project | contribution |
+|---|---|
+| Sergey Senozhatsky (Google) | zram recompression, the writeback series |
+| Mel Gorman | the page_alloc series |
+| Yu Zhao (Google) | the MGLRU series, batched page-cache shadow clearing |
+| Minchan Kim | zram backing device, idle/huge-page writeback |
+| Jiayuan Chen | memcg dying bail-outs (4) |
+| Richard Chang (Google) | zram compressed writeback, proactive-reclaim suspend abort |
+| K Prateek Nayak (AMD) | scheduler idle load balancing |
+| Shakeel Butt | memcg stats and shadow optimization (3) |
+| firelzrd | Kcompressd-Unofficial |
+| Qualcomm Technologies / QuIC | WALT smart_freq |
+| OPLUS | `mi_dynamic_readahead` |
+| OPPO | the `android_vh_customize_alloc_gfp` vendor hook |
+
+This project's own code is released under `GPL-2.0`.
+
+Full copyright attribution, per-commit credits and the author list are in
+[docs/attribution.md](docs/attribution.md).
+
+This project makes use of AI-assisted development.
