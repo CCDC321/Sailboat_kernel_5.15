@@ -338,8 +338,8 @@ def apply_overlay(child, work, builder):
             REPO / "files/kernel/sched/walt",
             Path(work) / "kernel/sched/walt")
         copy_tree(
-            REPO / "files/include/linux/sched",
-            Path(work) / "include/linux/sched")
+            REPO / "files/include/linux",
+            Path(work) / "include/linux")
         builder.add_append(
             "kernel/Makefile",
             "# sailboat_oplus_ux_sched: OPPO/OnePlus scheduler modules\n"
