@@ -2,6 +2,15 @@
 
 > 中文说明在上，英文说明在下。这是 `fanziyun/Sailboat_kernel_5.15` 的公开研究 fork，用于小米 MIX Fold 3（babylon）的纯 5.15 内核研究、更新跟踪与 ABK 回移模块验证。
 
+
+## 2026-12-20：CoCo r3 MGLRU 已实机持久化验证（V61E）
+
+- 发布：`coco-5.15.227-r3-mglru-20261219`（Android13-5.15-LTS，5.15.227；`uname -r=5.15.227-CoCo-20261219-r3-mglru`，boot.img SHA256 `2a82dcb0ee897d86f59ba2939b301cc4bfc9e02cc7b3e2b59ad11b4fff245a5b`）。
+- MGLRU 在 MIX Fold 3 上“配置启用但不生效”的根因：ROM `/system/etc/init/hw/init.rc` 的 MIUI `Kernel_SmartCache` 在 `persist.sys.stability.SmartCacheEnable=true` 时写 `lru_gen/enabled 0`，只换内核会被覆盖。
+- V61E 侧已在 ROM `init.rc` 写入 `write /sys/kernel/mm/lru_gen/enabled 3`（SmartCache 块 + `on boot` 各一次），实机验证全新开机与普通重启后 `/sys/kernel/mm/lru_gen/enabled=0x0003`，不依赖 KernelSU/Magisk 模块，有无 root 效果一致。
+- 同时将 GPU 降压调频 4 档曲线（725/650/530/166 MHz，level 98/72(LOW_SVS_P1)/43/19）以“仅替换 vendor_boot part2 GPU SKU bin0 FDT”的方式无损移植到 babylon 基线 vendor_boot（新 SHA256 `623a5aacaafcb302396da6b2a8c2edc461b6aa69071d05f189509c38ee2ff02c`；原厂基线 `d1096289681e14adc11457094d1d0cecbcc345527118f0f14123c96f9b9a07b6` 作回退）。实机四档 WebGL 分档压测与 725MHz×180s 有效 soak 通过，无 GPU fault/重启；详见 [`docs/v61e_babylon_verification_20261220.md`](docs/v61e_babylon_verification_20261220.md)。
+- 已知限制：GPU 电压较激进（725MHz level 98 vs 原厂 719MHz level 224），只完成约 5 分钟有效 WebGL 压测，未做数小时大型游戏长烤；异常时优先刷回原厂 vendor_boot 基线。SM8550 上 MGLRU 长时 thrash 风险仍参考上游 CHANGELOG。
+
 ## 这个仓库是干什么的
 
 - **研究对象**：Android13-5.15-LTS（`android13-5.15-lts`）纯 5.15 内核，不跨到 6.1，不迁 vendor 驱动到 6.x。
