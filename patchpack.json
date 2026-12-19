@@ -4326,6 +4326,12 @@
   },
   {
    "op": "copy",
+   "source": "files/include/linux/qcom-cpufreq-hw.h",
+   "path": "common/include/linux/qcom-cpufreq-hw.h",
+   "child": "oplus_ux_sched"
+  },
+  {
+   "op": "copy",
    "source": "files/include/linux/sched/walt.h",
    "path": "common/include/linux/sched/walt.h",
    "child": "oplus_ux_sched"
