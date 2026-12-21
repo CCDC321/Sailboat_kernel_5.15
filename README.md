@@ -3,6 +3,16 @@
 > 中文说明在上，英文说明在下。这是 `fanziyun/Sailboat_kernel_5.15` 的公开研究 fork，用于小米 MIX Fold 3（babylon）的纯 5.15 内核研究、更新跟踪与 ABK 回移模块验证。
 
 
+## 2026-12-21：CoCo r4（v0.88.0 基线）实机双槽刷入验证通过
+
+- 发布：`coco-5.15.227-r4-mglru-20261221`（Android13-5.15-LTS，5.15.227；`uname -r=5.15.227-CoCo-20261221-r4-mglru`）。
+- 构建：`CCDC321/ABK` 的 `abk` 分支工作流（run `50699802507`，工作流提交 `832d8f0`）在 `after_patch` 注入本仓库 `bdb2702` 的三个已验证模块（`stable_backport_core`、`stable_perf_backport`、`stable_display_fix`，模块版本 v0.88.0，合并上游 `329dc04`）；源码基线为 AOSP common `android13-5.15-lts`（`cb2c70971551f1ab832c72a3ad5c22e50aaad6c8`）。
+- 构建配置：`CONFIG_USER_NS=y`、`CONFIG_IP6_NF_NAT=y`、`CONFIG_IP6_NF_TARGET_MASQUERADE=y`、`CONFIG_MACVLAN=y`、`CONFIG_LRU_GEN_ENABLED=y`；`use_zram=true`、`zram_full_algo=true`、`use_ntsync=true`、`virtualization_support=678`；`use_bbg=false`、`use_ddk=false`、`use_networking=false`、`kernelsu_variant=None`、`enable_susfs=false`。
+- 资产哈希：`boot.img`（67,108,864 B）SHA256 `32429b7bb96a9a8ba5b1b436706ccf8803838ec82d2b1ade54c773e366762fda`；`Image`（42,736,128 B）SHA256 `4a04fa1e1ee04ed15655cbb9e32ba3c1dde61fbcc415a0daefaa39b62daa43b3`；`CoCo_5.15.227-r4-mglru-AnyKernel3.zip`（23,023,878 B）SHA256 `1b628273b4ba3e0deba2db1bdc3a1d12b5ae051c14b85e11ab3a57bb4fa4e616`。
+- 实机验证（2026-12-21，MIX Fold 3 / babylon，CoCoV62 系统）：`fastboot flash boot_a` 与 `boot_b` 双槽写入成功，激活槽 `a`；重启 25.2 s 进入系统（`sys.boot_completed=1`），`uname -r` 为 r4；双槽 boot 前缀 67,108,864 B 哈希均与镜像一致；MGLRU `/sys/kernel/mm/lru_gen/enabled=0x0003`；root/Alpha、`yizhi_foldd`、MIUI 笔记 2.3.5.1、Soter 进程、`/sdcard` 18 项与标记文件哈希均保持；`unshare -Ur id` 成功（`uid=0`）；Wi‑Fi 连接与联网 ping 正常；稳定期（约 2 分钟开机时长，含 30 s 复测）无重启、无新增 crash、严格 dmesg 致命关键字为空。详细证据与限制见 [`docs/r4_babylon_verification_20261221.md`](docs/r4_babylon_verification_20261221.md)。
+- 说明：本次为短时 soak（约 2 分钟开机时长），相机/蓝牙/长时间高负载/折叠屏长测未单独复测；crash buffer 唯一开机 9.8 s 记录来自 vendor oneshot 服务 `poweroffm64` 的 SIGABRT（无 tombstone、非内核/非 SystemUI/zygote），已如实记录，不作“内核绝对无告警”的扩大解释。
+- 回退：可刷回 r3 `5.15.227-CoCo-20261219-r3-mglru` 的 `boot.img`（SHA256 `2a82dcb0ee897d86f59ba2939b301cc4bfc9e02cc7b3e2b59ad11b4fff245a5b`）到 `boot_a`/`boot_b`。
+
 ## 2026-12-20：CoCo r3 MGLRU 已实机持久化验证（V61E）
 
 - 发布：`coco-5.15.227-r3-mglru-20261219`（Android13-5.15-LTS，5.15.227；`uname -r=5.15.227-CoCo-20261219-r3-mglru`，boot.img SHA256 `2a82dcb0ee897d86f59ba2939b301cc4bfc9e02cc7b3e2b59ad11b4fff245a5b`）。
@@ -14,11 +24,11 @@
 ## 这个仓库是干什么的
 
 - **研究对象**：Android13-5.15-LTS（`android13-5.15-lts`）纯 5.15 内核，不跨到 6.1，不迁 vendor 驱动到 6.x。
-- **上游基线**：`fanziyun/Sailboat_kernel_5.15`（ABK 5.15 LTS Backport，模块版本 v0.88.0）；原始稳定基线为 5.15.226，本 fork 已用 ABK 构建并实机验证 `5.15.227-Sailboat-20261219-r2`（v0.87.0 基线，105 个补丁步骤）。2026-12-20 已把上游 `main` 的 `329dc04` 合并进本分支（合并提交 `ec4b1fe`），但 **v0.88.0 新内核尚未重新构建/刷机验证**，当前可刷验证产物仍是 r2。
+- **上游基线**：`fanziyun/Sailboat_kernel_5.15`（ABK 5.15 LTS Backport，模块版本 v0.88.0）；原始稳定基线为 5.15.226，本 fork 已用 ABK 构建并实机验证 `5.15.227-Sailboat-20261219-r2`（v0.87.0 基线，105 个补丁步骤）。2026-12-20 已把上游 `main` 的 `329dc04` 合并进本分支（合并提交 `ec4b1fe`）；2026-12-21 已用 ABK 基于该 v0.88.0 三模块基线构建并完成 r4 双槽实机验证。
 - **模块组成**：`stable_backport_core`（内存/回收/zram/fs-mm 热点，77 组）、`stable_perf_backport`（调度/PSI/块设备/调频，24 组）、`stable_display_fix`（5.15.185 起 `drm: Add valid clones check` 导致 vendor `msm_drm` atomic commit 返回 `-EINVAL` 的黑屏修复，1 组）。上游 329dc04 新增的 OnePlus UX 调度（`oplus_ux_sched`/`oplus_ux_walt`）源码已随合并进树，但上游脚本仍是占位且会替换小米 WALT，本 fork 的 `module.conf` 仍只暴露已验证的三个子模块，暂不启用。
 - **主要特性**：zram 重压缩/writeback/算法锁、MGLRU、kcompressd、EEVDF 调度、PSI 增强、schedutil 智能调频、erofs/FUSE/arm64 热点优化等；详细清单见下方上游说明。
 - **使用方式**：通过 ABK 工作流的 `custom_external_modules` 在 `after_patch` 阶段注入三个模块，或只注入单个模块；仓库本身是模块集合，但已验证的 ABK 构建会产出可直接 `fastboot boot` 的 `boot.img` 与 AnyKernel3 zip（参数见下方）。
-- **MIX Fold 3 现状**：2026-12-19 已在测试机 30c9d9fb 用 `fastboot boot` 验证 v0.87.0 r2 可正常开机（未写分区，测试后已回 226）：ADB 上线、外屏 1080×2520 正常、`iorapd`/动态预读/ZRAM `lz4kd`+`zstd` 正常；内核配置与 226 逐符号对比差异 0（无 XR/BBR，恢复 `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE），无新增报错。触摸、相机、充电、温控与折叠屏长测仍待补充，刷入前请备份 boot 分区。
+- **MIX Fold 3 现状**：2026-12-19 已在测试机用 `fastboot boot` 验证 v0.87.0 r2 可正常开机（未写分区，测试后已回 226）：ADB 上线、外屏 1080×2520 正常、`iorapd`/动态预读/ZRAM `lz4kd`+`zstd` 正常；内核配置与 226 逐符号对比差异 0（无 XR/BBR，恢复 `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE），无新增报错。触摸、相机、充电、温控与折叠屏长测仍待补充，刷入前请备份 boot 分区。
 - **研究文档**：[docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
 - **欢迎参与**：欢迎提交 issue/PR，补充 babylon 设备配置、5.15 LTS 更新跟踪、模块适配、测试记录与回滚经验；上游原作者与贡献者见文末 `docs/attribution.md`。
 
@@ -216,7 +226,7 @@ bash tests/smoke.sh build/abk-trees/216                        # 端到端 + 回
 - **Modules**: `stable_backport_core` (memory/reclaim/zram/fs-mm hot paths, 77 groups), `stable_perf_backport` (scheduler/PSI/block/DVFS, 24 groups), and `stable_display_fix` (fix for the `drm: Add valid clones check` added in 5.15.185 that makes vendor `msm_drm` atomic commits fail with `-EINVAL`, 1 group). The OnePlus UX scheduler payloads added by upstream 329dc04 (`oplus_ux_sched`/`oplus_ux_walt`) are present in the tree, but their dispatch script is still an upstream placeholder and the WALT variant replaces Xiaomi's WALT; this fork keeps `module.conf` on the three verified children and leaves them disabled for now.
 - **Features**: zram recompression/writeback/compressor lock, MGLRU, kcompressd, EEVDF scheduler, PSI extensions, schedutil smart-freq, erofs/FUSE/arm64 hot-path optimizations, etc. See the upstream feature list below.
 - **Usage**: inject the three modules through ABK `custom_external_modules` at `after_patch`, or inject a single module. The repository itself is a module set; the validated ABK build outputs a `boot.img` for `fastboot boot` plus an AnyKernel3 zip (recipe below).
-- **MIX Fold 3 status**: on 2026-12-19, v0.87.0 r2 was verified on test device 30c9d9fb via `fastboot boot` (not written to the boot partition; rebooted back to 226 afterwards): ADB and boot completed, cover panel 1080x2520 worked, `iorapd`/dynamic_readahead/ZRAM `lz4kd`+`zstd` worked, and the `/proc/config.gz` diff against 226 was 0 symbols (XR/BBR off; `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE restored) with no new errors. Touch, camera, charging, thermal and folding-panel long-run tests remain open; back up boot before flashing.
+- **MIX Fold 3 status**: on 2026-12-19, v0.87.0 r2 was verified on test device via `fastboot boot` (not written to the boot partition; rebooted back to 226 afterwards): ADB and boot completed, cover panel 1080x2520 worked, `iorapd`/dynamic_readahead/ZRAM `lz4kd`+`zstd` worked, and the `/proc/config.gz` diff against 226 was 0 symbols (XR/BBR off; `USER_NS`/`MACVLAN`/IPv6 NAT-MASQUERADE restored) with no new errors. Touch, camera, charging, thermal and folding-panel long-run tests remain open; back up boot before flashing.
 - **Research doc**: [docs/babylon_5_15_research.md](docs/babylon_5_15_research.md)
 - **Contributions welcome**: issues/PRs for babylon device configuration, 5.15 LTS update tracking, module adaptation, test records and rollback notes. Upstream authors and credits remain in `docs/attribution.md`.
 

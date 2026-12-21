@@ -2,6 +2,15 @@
 
 > [中文](README.md)
 
+## 2026-12-21: CoCo r4 (v0.88.0 baseline) flash-verified on both boot slots
+
+- Release: `coco-5.15.227-r4-mglru-20261221` (Android13-5.15-LTS, 5.15.227; `uname -r=5.15.227-CoCo-20261221-r4-mglru`).
+- Build: `CCDC321/ABK` `abk` workflow run `50699802507` (workflow commit `832d8f0`) with the three verified module-set children from this repository at `bdb2702` (`stable_backport_core`, `stable_perf_backport`, `stable_display_fix`, module version v0.88.0, merged upstream `329dc04`); AOSP common `android13-5.15-lts` at `cb2c70971551f1ab832c72a3ad5c22e50aaad6c8`.
+- Config: `CONFIG_USER_NS=y`, `CONFIG_IP6_NF_NAT=y`, `CONFIG_IP6_NF_TARGET_MASQUERADE=y`, `CONFIG_MACVLAN=y`, `CONFIG_LRU_GEN_ENABLED=y`; `use_zram=true`, `zram_full_algo=true`, `use_ntsync=true`, `virtualization_support=678`; `use_bbg=false`, `use_ddk=false`, `use_networking=false`, `kernelsu_variant=None`, `enable_susfs=false`.
+- Assets: `boot.img` 67,108,864 B SHA256 `32429b7bb96a9a8ba5b1b436706ccf8803838ec82d2b1ade54c773e366762fda`; `Image` 42,736,128 B SHA256 `4a04fa1e1ee04ed15655cbb9e32ba3c1dde61fbcc415a0daefaa39b62daa43b3`; `CoCo_5.15.227-r4-mglru-AnyKernel3.zip` 23,023,878 B SHA256 `1b628273b4ba3e0deba2db1bdc3a1d12b5ae051c14b85e11ab3a57bb4fa4e616`.
+- On-device verification (2026-12-21, MIX Fold 3 / babylon, CoCoV62 ROM): both `boot_a` and `boot_b` flashed, active slot `a`, boot completed in 25.2 s, kernel r4, both boot-slot prefix hashes match the image, MGLRU `0x0003`, root/Alpha, `yizhi_foldd`, MIUI Notes 2.3.5.1, Soter processes, `/sdcard` 18 entries and marker hash preserved; `unshare -Ur id` succeeds; Wi-Fi/ping works; ~2 min uptime soak (including 30 s recheck) stable with no reboot, no new crash entries and empty strict dmesg fatal matches. Evidence and limits: [`docs/r4_babylon_verification_20261221.md`](docs/r4_babylon_verification_20261221.md).
+- Scope/limit: short soak only (~2 min uptime); camera/Bluetooth/long high-load/folding-panel long tests were not repeated. The only crash-buffer entry (boot 9.8 s, vendor oneshot `poweroffm64` SIGABRT, no tombstone, not kernel/SystemUI/zygote) is recorded as-is.
+
 ## Features
 
 ### Memory and swap
